@@ -1,27 +1,18 @@
 # AI Startup HQ
 
-A zero-budget, Colab-first multi-agent startup operating system.
+A Colab-first, research-led multi-agent venture discovery prototype.
 
-## First milestone
-Six role-based agents (CEO, CSO, CTO, CMO, CFO and Auditor) collaborate on a business opportunity using one local Ollama model. The workflow is evidence-aware: the Auditor checks claims and flags assumptions.
+## What it does
+- Six initial agents: CEO, CSO, CTO, CMO, CFO and independent Auditor.
+- Runs public-web searches for customer pain, competitors, pricing, market trends and acquisition channels.
+- Lets the team propose up to two additional specialist agents per board meeting (bounded registry, maximum 12 agents).
+- Produces specialist analyses, a CEO decision, an independent audit and a persistent JSON report.
+- Provides a read-only Streamlit Founder Console to inspect saved decisions and source links.
 
-## Architecture
-- `startup_hq/agents.py`: six specialised agent roles
-- `startup_hq/model.py`: Ollama model adapter
-- `startup_hq/orchestration.py`: board meeting, CEO synthesis and independent audit
-- `runs/`: JSON decision logs (kept out of Git by default)
-- `notebooks/AI_Startup_HQ_Colab.ipynb`: Colab launcher
-- `tests/`: initial role-definition test
+## Colab
+Open `notebooks/AI_Startup_HQ_Colab.ipynb`, choose a GPU runtime if available, and execute cells top to bottom. The notebook installs zstd before Ollama, downloads a local model, installs dependencies, mounts Google Drive for persistent reports, and runs a market-discovery board meeting.
 
-## Google Colab
-1. Open `notebooks/AI_Startup_HQ_Colab.ipynb` in Colab.
-2. Select Runtime → Change runtime type → T4 GPU if available.
-3. Run cells from top to bottom.
-4. The notebook installs Ollama, downloads `qwen2.5:3b`, installs this project and runs a sample board meeting.
-
-The model download may take time and consume the Colab disk/RAM. If the free runtime cannot fit it, try `qwen2.5:1.5b`.
-
-## Local development (Windows PowerShell)
+## Local Windows
 ```powershell
 py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
@@ -32,11 +23,11 @@ python -m startup_hq
 ```
 Install Ollama separately from https://ollama.com/download/windows.
 
-## Safety boundaries
-Agents can research, draft, debate and propose code changes. This starter does not perform real-world outreach, spend money, merge pull requests or deploy production systems. Keep human approval for external communications, spending, merges and production deployments.
+## Founder Console
+After a board meeting, run `streamlit run startup_hq/dashboard.py`. It reads JSON reports from `runs/`.
 
-## Honest status
-- Model-generated research is not verified live market research.
-- An Auditor pass is not proof that a claim is true.
-- No customer validation or revenue is claimed.
-- Colab sessions are temporary; download your `runs/` folder before disconnecting.
+## Evidence and safety
+Search results are public-web leads, not verified primary research. Model-generated scores are judgments, not measured probabilities. Customer interviews, payment willingness, revenue and product-market fit must be validated independently. Agent spawning is bounded; agents do not receive arbitrary tools or credentials. Keep human approval for customer outreach, spending, GitHub merges and production deployment.
+
+## Zero-budget caveat
+Ollama and the app are open-source/local. Public search availability depends on the search provider and network access; free access is not guaranteed. The DDGS integration may be rate-limited or blocked. Colab sessions are temporary, so reports are written to mounted Drive when available.
