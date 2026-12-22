@@ -62,7 +62,7 @@ class RuntimeStore:
                        (utcnow(), task_id, agent, event, str(detail)[:12000]))
 
     def enqueue(self, kind="board_meeting", payload=None):
-        allowed={"board_meeting","venture_cycle","build_spec","prospect_research","draft_outreach","publish_code"}
+        allowed={"board_meeting","venture_cycle","build_spec","prospect_research","draft_outreach","publish_code","build_product"}
         if kind not in allowed:
             raise ValueError(f"Unsupported task kind: {kind}")
         task_id, now = str(uuid.uuid4()), utcnow()
