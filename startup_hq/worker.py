@@ -5,7 +5,8 @@ from .orchestration import run_board_meeting
 
 def run(root=None, poll_seconds=5, once=False):
     store = RuntimeStore(root)
-    store.event("Worker", "worker_started", f"Polling every {poll_seconds}s")
+    recovered = store.requeue_stale()
+    store.event("Worker", "worker_started", f"Polling every {poll_seconds}s; recovered {recovered} stale task(s)")
     stopping = False
     def stop(*_):
         nonlocal stopping
