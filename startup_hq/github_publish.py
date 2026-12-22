@@ -55,7 +55,7 @@ def publish_approved_code(payload, root, task_id, emit):
     body=("## AI Startup HQ engineering draft\n\n"
           "This pull request was created from a founder-approved generated draft.\n\n"
           "### Test plan (not yet executed)\n"+"\n".join("- "+str(x) for x in plan)+
-          "\n\n### Risks\n"+"\n".join("- "+str(x) for x in risks)+
+          "\n\n### QA review\n"+str(qa_review.get("verdict","Not supplied"))+"\n\n### Risks / findings\n"+"\n".join("- "+str(x) for x in risks)+
           "\n\nPython syntax was parsed where applicable. No runtime tests were executed. Please review before merging.")
     pr=api("POST",f"/repos/{owner}/{name}/pulls",json={
         "title":"AI Startup HQ: review generated engineering draft",
