@@ -121,3 +121,33 @@ Before public pilots, add a separately hosted feedback intake endpoint with prod
 5. Add one invitation draft at a time and approve it for manual sending only after reviewing the organisation and message.
 6. Enter feedback only when it came from a real person; never label model-generated guesses as customer feedback.
 7. Convert feedback into backlog items, implement and test changes in the product repository, then request a new release approval.
+
+
+## Multi-agent product engineering pipeline
+
+The **Full product engineering team** task adds a bounded, multi-stage engineering workflow:
+
+1. **Engineering Manager** validates the brief and coordinates the build.
+2. **Architect** proposes a small architecture, file plan, setup steps and test strategy.
+3. **Implementation Agent** generates each planned source file into `runs/engineering_drafts/generated_artifacts/`.
+4. **QA Agent** reviews the generated source for concrete defects, missing tests and security risks.
+5. **Founder approval** is required before the generated files can be published.
+6. **GitHub Actions** is the execution environment for CI after a draft PR is opened. The Colab worker does not execute generated code.
+7. **Release Engineer** is supported by a manual Cloudflare Workers deployment workflow template in `templates/cloudflare-workers-deploy.yml`.
+
+### Run it
+
+In the Founder Console sidebar, open **Full product engineering team**, enter a product name, detailed product brief, preferred stack and target GitHub repository in `owner/name` format, then queue the build. The Ollama worker generates a bounded set of text files and stores a QA review. Review the files and approval record in the Engineering drafts and Approvals tabs.
+
+After approving the `product_code_review` approval, use **Publish approved draft as GitHub pull request**. The worker uses `STARTUP_HQ_GITHUB_TOKEN` and the selected repository (or `STARTUP_HQ_GITHUB_REPO` fallback) to create a branch and draft PR. Use a fine-grained token limited to the intended product repository, with Contents and Pull Requests read/write. Never paste the token into the product brief or model prompt.
+
+### Testing and deployment boundaries
+
+- The generation worker does not run generated code. This avoids executing untrusted model output inside the Colab process or alongside Drive credentials.
+- The generated product repository should include its own CI workflow. GitHub Actions runs tests on an ephemeral hosted runner after PR creation. The PR is not merged automatically.
+- The current pipeline does not yet read failed CI logs and autonomously patch the PR. Debugger-agent repair iterations are a next implementation stage.
+- The Cloudflare deployment template is manual-dispatch only and uses a GitHub Environment named `production`. Configure required reviewers for that environment, then add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as protected secrets in the product repository. The template assumes a valid Wrangler project with `wrangler.toml` or `wrangler.jsonc` and a working `npm ci` setup.
+- No deployment is performed by the Colab worker. The workflow must be copied to the product repository and manually dispatched after CI and founder review.
+- Cloudflare free-tier eligibility and quotas depend on the product's usage and current provider terms. Do not enable billing or upgrade a plan without explicit founder approval.
+
+This is a real code-generation-to-GitHub-PR pipeline, but not yet a hands-off production engineering organisation. The generated source still needs human review, CI evidence, and deployment configuration.
