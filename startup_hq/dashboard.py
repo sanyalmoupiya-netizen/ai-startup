@@ -53,30 +53,49 @@ with st.sidebar:
             if st.form_submit_button("Queue market research"):
                 tid = store.enqueue("board_meeting", {"problem_space": space, "region": region})
                 st.success("Queued " + tid)
+
         with st.form("engineering_task"):
             request = st.text_area("Engineering request", "Build a minimal MVP landing page and lead-capture form", height=90)
             context = st.text_area("Relevant project context", "Python package; Streamlit dashboard; Colab worker", height=60)
             if st.form_submit_button("Generate code draft"):
                 tid = store.enqueue("build_spec", {"request": request, "context": context})
                 st.success("Queued " + tid)
+
         with st.form("build_product_task"):
-        st.subheader("Full product engineering team")
-        product_name = st.text_input("Product name", "First MVP")
-        product_brief = st.text_area("Product specification", "Describe the user, problem, core workflow, required pages and success criteria.", height=110)
-        product_stack = st.text_input("Preferred stack", "Choose a free stack; Python FastAPI, SQLite and a lightweight frontend where appropriate.")
-        product_repo = st.text_input("Target GitHub repository (owner/name)", os.getenv("STARTUP_HQ_GITHUB_REPO", ""))
-        if st.form_submit_button("Build product with engineering team", type="primary"):
-            if not product_brief.strip():
-                st.error("Provide a product specification.")
-            else:
-                tid = store.enqueue("build_product", {"product_name": product_name, "product_brief": product_brief, "stack": product_stack, "repository": product_repo})
-                st.success("Engineering team queued: " + tid + ". It will create reviewable source files; no generated code is executed here.")
-    with st.form("prospect_task"):
+            st.subheader("Full product engineering team")
+            product_name = st.text_input("Product name", "First MVP")
+            product_brief = st.text_area(
+                "Product specification",
+                "Describe the user, problem, core workflow, required pages and success criteria.",
+                height=110,
+            )
+            product_stack = st.text_input(
+                "Preferred stack",
+                "Choose a free stack; Python FastAPI, SQLite and a lightweight frontend where appropriate.",
+            )
+            product_repo = st.text_input(
+                "Target GitHub repository (owner/name)",
+                os.getenv("STARTUP_HQ_GITHUB_REPO", ""),
+            )
+            if st.form_submit_button("Build product with engineering team", type="primary"):
+                if not product_brief.strip():
+                    st.error("Provide a product specification.")
+                else:
+                    tid = store.enqueue("build_product", {
+                        "product_name": product_name,
+                        "product_brief": product_brief,
+                        "stack": product_stack,
+                        "repository": product_repo,
+                    })
+                    st.success("Engineering team queued: " + tid + ". Generated code will not execute in Colab.")
+
+        with st.form("prospect_task"):
             niche = st.text_input("Customer segment / niche", "small clinics and diagnostic centres")
             prospect_region = st.text_input("Prospect region", "India", key="prospect_region")
             if st.form_submit_button("Research prospective customers"):
                 tid = store.enqueue("prospect_research", {"niche": niche, "region": prospect_region})
                 st.success("Queued " + tid)
+
         with st.form("outreach_task"):
             company = st.text_input("Company for outreach draft")
             website = st.text_input("Public company website")
@@ -88,6 +107,7 @@ with st.sidebar:
                 else:
                     tid = store.enqueue("draft_outreach", {"company": company, "website": website, "product": product, "pain_hypothesis": pain})
                     st.success("Queued outreach draft " + tid + "; nothing will be sent.")
+
         with st.form("metric_task"):
             metric = st.text_input("Business metric", "interviews_completed")
             value = st.number_input("Value", value=0.0)
@@ -96,7 +116,6 @@ with st.sidebar:
             if st.form_submit_button("Record metric"):
                 store.add_metric(metric, value, unit, note)
                 st.success("Metric recorded")
-
 
 @st.fragment(run_every=5)
 def live_panel():
