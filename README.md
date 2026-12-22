@@ -1,47 +1,63 @@
 # AI Startup HQ
 
-A Colab-first multi-agent startup operations prototype with a Drive-backed task queue, live remote Founder Console, engineering draft workflow, prospect research CRM, outreach approval inbox and manual business metrics.
+A Colab-first multi-agent startup operations prototype with a Drive-backed task queue, live remote Founder Console, autonomous venture planning, engineering drafts, prospect research CRM, outreach approval inbox and manual business metrics.
+
+## Autonomous venture creation
+
+The Founder Console sidebar includes **Start autonomous venture cycle**. One queued job:
+
+1. Runs a multi-specialist board meeting using public-web evidence leads.
+2. Has the CEO select one product opportunity from the board recommendation.
+3. Produces a structured venture plan with target customer, problem, value proposition, zero-budget stack, MVP scope, architecture, customer validation experiments, go-to-market hypotheses, success metrics, risks, first-week tasks and a 30-day milestone plan.
+4. Has the independent Auditor review the plan. An explicit REJECT blocks engineering; PASS or CONDITIONAL allows a draft to be prepared with caveats recorded.
+5. Asks the CTO/engineering workflow to generate a reviewable MVP code draft and test plan.
+6. Saves the current venture to ventures/current_venture.json and a task result under ventures/.
+
+The selected venture appears in the **Venture plan** dashboard tab. The product choice is autonomous within the supplied search brief; it is not evidence of product-market fit.
 
 ## Departments and current workflows
 
 - **CEO / research:** board meetings, public-web evidence collection, specialist analysis, peer review and independent audit.
-- **Engineering:** queued coding requests generate bounded code drafts under the Drive-backed `engineering_drafts/` folder, with a test plan and risks. Drafts are not executed. After founder approval, an optional scoped GitHub token can publish them as a draft pull request; they are never merged or deployed automatically.
+- **Venture Manager:** autonomous opportunity-to-plan workflow, zero-cash constraints, audit gate and MVP engineering handoff.
+- **Engineering:** queued coding requests generate bounded code drafts under the Drive-backed engineering_drafts/ folder, with a test plan and risks. Drafts are not executed. After founder approval, an optional scoped GitHub token can publish them as a draft pull request; they are never merged or deployed automatically.
 - **Sales / customer discovery:** public-web prospect research saves company/site results to a simple CRM. It does not scrape private contact details or contact prospects.
 - **Outreach:** creates personalized draft messages and sends them to a human approval inbox. No email sending integration is enabled.
 - **Finance / operations:** manual business metrics, task queue state, append-only activity events and approval records.
-- **Founder Console:** password-gated Streamlit dashboard with live queue/activity refresh, task submission forms, CRM, engineering drafts, approval inbox, metrics and board reports.
+- **Founder Console:** password-gated Streamlit dashboard with live queue/activity refresh, autonomous venture controls, venture plan, CRM, engineering drafts, approval inbox, metrics and board reports.
+
+## Operating policy
+
+- Decision-making mode: autonomous for internal research, product selection, planning and draft creation.
+- Starting cash budget: ₹0. Prefer free and open-source tools; no purchase or paid API is authorized.
+- Product category: unrestricted; select based on evidence and feasibility.
+- Customer contact, purchases/spending, external publishing, production deployment and other irreversible external actions require founder approval.
+- Revenue, demand, pricing, CAC and profitability remain hypotheses until validated with real customers and transactions.
 
 ## Colab
-Open [AI Startup HQ Colab notebook](https://colab.research.google.com/github/sanyalmoupiya-netizen/ai-startup/blob/main/notebooks/AI_Startup_HQ_Colab.ipynb) and run cells from top to bottom. It installs Ollama, pulls `qwen2.5:3b`, mounts Drive, starts the worker and launches a temporary password-protected remote dashboard through a Cloudflare quick tunnel.
+
+Open [AI Startup HQ Colab notebook](https://colab.research.google.com/github/sanyalmoupiya-netizen/ai-startup/blob/main/notebooks/AI_Startup_HQ_Colab.ipynb) and run cells from top to bottom. It installs Ollama, pulls qwen2.5:3b, mounts Drive, starts the worker and launches a temporary password-protected remote dashboard through a Cloudflare quick tunnel.
 
 The dashboard asks for a unique password (at least 12 characters). Keep the URL and password private. Colab runtimes are temporary; this is not a 24/7 service. The SQLite task queue, CRM, approvals and JSON reports are persisted in mounted Drive. Restarting the worker can resume queued work.
 
 ## Queue task examples
+
 ```python
 from startup_hq.runtime_store import RuntimeStore
 store = RuntimeStore("runs")
 
-store.enqueue("board_meeting", {
-    "problem_space": "Find an underserved software product opportunity",
-    "region": "India"
-})
-store.enqueue("build_spec", {
-    "request": "Create a minimal responsive landing page with a lead capture form",
-    "context": "Small SaaS MVP; no external dependencies"
-})
-store.enqueue("prospect_research", {
-    "niche": "independent clinics",
-    "region": "India"
-})
-store.enqueue("draft_outreach", {
-    "company": "Example Clinic",
-    "website": "https://example.org",
-    "product": "A scheduling workflow prototype",
-    "pain_hypothesis": "Appointment coordination may be time-consuming"
+store.enqueue("venture_cycle", {
+    "problem_space": "Find a profitable, underserved software product opportunity. Explore any industry.",
+    "region": "India",
+    "budget": 0,
+    "product_category": "any",
+    "decision_mode": "autonomous"
 })
 ```
 
+Other supported tasks: board_meeting, build_spec, prospect_research, draft_outreach, and publish_code (approval-gated).
+
 ## Local Windows
+
 ```powershell
 py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
@@ -51,13 +67,16 @@ ollama pull qwen2.5:3b
 $env:STARTUP_HQ_DATA_DIR = "runs"
 python -m startup_hq.worker
 ```
+
 In another terminal:
+
 ```powershell
 $env:STARTUP_HQ_DASHBOARD_TOKEN = "use-a-long-random-private-token"
 streamlit run startup_hq/dashboard.py
 ```
 
 ## Safety and limitations
+
 - Generated code is written as a draft for human review and is not executed by the worker. A founder-approved draft can optionally be published as a GitHub draft PR using a fine-grained token scoped to this repository with Contents and Pull Requests read/write. PRs are never merged or deployed automatically.
 - Prospect research uses public search results and creates hypotheses, not verified customer leads. It does not obtain private contact details.
 - Outreach drafts are not sent. Approval records only record a human decision; they do not trigger an external action.
@@ -69,6 +88,7 @@ streamlit run startup_hq/dashboard.py
 - Search snippets are leads, not verified primary research. Model scores are judgments, not measured probabilities. Validate demand with customer interviews and real willingness-to-pay evidence.
 
 ## Next hardening steps
+
 Before unattended operation, add isolated code execution (container sandbox), scoped GitHub App credentials and stronger PR validation, a real CRM/email provider with explicit per-message approval, durable cloud worker hosting, authentication beyond a shared password, backups, rate limits, monitoring and spend caps.
 
 

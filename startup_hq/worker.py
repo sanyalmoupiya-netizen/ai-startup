@@ -3,7 +3,9 @@ import argparse, json, os, signal, time, traceback
 from .runtime_store import RuntimeStore
 from .orchestration import run_board_meeting
 from .departments import build_spec_task, prospect_task, outreach_task
+from .venture_execution import run_venture_cycle
 from .github_publish import publish_approved_code
+
 
 def run(root=None, poll_seconds=5, once=False):
     store=RuntimeStore(root)
@@ -30,6 +32,12 @@ def run(root=None, poll_seconds=5, once=False):
                     problem_space=payload.get("problem_space","Find an underserved software product opportunity"),
                     region=payload.get("region","India"),log_dir=str(store.root),event_callback=emit)
                 result=report.get("log_file","")
+            elif kind=="venture_cycle":
+                result_obj=run_venture_cycle(payload,store.root,emit)
+                result_path=store.root/"ventures"/(task_id+".json")
+                result_path.parent.mkdir(parents=True,exist_ok=True)
+                result_path.write_text(json.dumps(result_obj,indent=2,ensure_ascii=False),encoding="utf-8")
+                result=str(result_path)
             elif kind=="build_spec":
                 result=build_spec_task(payload,store.root,emit)
                 result_path=store.root/"engineering_drafts"/(task_id+".json")
@@ -61,6 +69,7 @@ def run(root=None, poll_seconds=5, once=False):
             store.fail(task_id,traceback.format_exc())
         if once: break
     store.event("Worker","worker_stopped","Worker loop exited")
+
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
