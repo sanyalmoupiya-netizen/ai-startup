@@ -34,7 +34,19 @@ def run_board_meeting(problem_space: str = "Find an underserved, profitable soft
             "and state the cheapest customer validation experiment."
         )
 
-    packet = "\n\n".join(f"## {n}\n{v}" for n, v in contributions.items())
+    # Cross-functional coordination: agents read one another's first-pass work.
+    first_packet = "\\n\\n".join(f"## {n}\\n{v}" for n, v in contributions.items())
+    peer_reviews = {}
+    for name in specialist_names:
+        peer_reviews[name] = registry.agents[name].respond(
+            context + "\\n\\nColleagues' first-pass reports:\\n" + first_packet +
+            "\\n\\nCoordinate with the team: identify one disagreement, one dependency "
+            "on another function, and one revision to your recommendation. Do not repeat "
+            "the entire first report."
+        )
+    packet = first_packet + "\\n\\n## Cross-functional coordination round\\n" + (
+        "\\n\\n".join(f"### {n} response\\n{v}" for n, v in peer_reviews.items())
+    )
     ceo = registry.agents["CEO"].respond(
         context + "\n\n" + SCORING + "\n\nTeam analyses:\n" + packet +
         "\n\nSelect and rank up to three business/product candidates. Explain the "
