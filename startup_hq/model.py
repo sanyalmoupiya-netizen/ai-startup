@@ -1,9 +1,10 @@
-"""Minimal Ollama chat adapter."""
+"""Minimal Ollama chat adapter with bounded generation for Colab."""
 import os
 import requests
 
-OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
+OLLAMA_URL = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434")
 MODEL = os.getenv("STARTUP_HQ_MODEL", "qwen2.5:3b")
+MAX_TOKENS = int(os.getenv("STARTUP_HQ_MAX_TOKENS", "450"))
 
 def chat(system: str, user: str, temperature: float = 0.4) -> str:
     response = requests.post(
@@ -15,7 +16,7 @@ def chat(system: str, user: str, temperature: float = 0.4) -> str:
                 {"role": "system", "content": system},
                 {"role": "user", "content": user},
             ],
-            "options": {"temperature": temperature},
+            "options": {"temperature": temperature, "num_predict": MAX_TOKENS},
         },
         timeout=600,
     )
