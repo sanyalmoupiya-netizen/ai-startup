@@ -136,6 +136,13 @@ class RuntimeStore:
             db.execute("INSERT OR IGNORE INTO prospects(id,company,website,source,pain_hypothesis,created_at) VALUES(?,?,?,?,?,?)",
                        (str(uuid.uuid4()),company,website,source,pain_hypothesis,utcnow()))
         self.event("Sales","prospect_saved",f"{company} | {website}")
+    def update_prospect_status(self, prospect_id, status):
+        allowed={"uncontacted","researching","draft_ready","contacted","replied","qualified","disqualified"}
+        if status not in allowed: raise ValueError("Unsupported prospect status")
+        with self.connect() as db:
+            db.execute("UPDATE prospects SET contact_status=? WHERE id=?",(status,prospect_id))
+        self.event("Sales","prospect_status_updated",f"{prospect_id}: {status}")
+
     def prospects(self, limit=300):
         with self.connect() as db:
             return [dict(r) for r in db.execute("SELECT * FROM prospects ORDER BY created_at DESC LIMIT ?",(limit,))]
