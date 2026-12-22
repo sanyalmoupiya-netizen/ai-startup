@@ -6,11 +6,14 @@ from .research import market_search
 from .workspace import Workspace
 
 SCORING = (
-    "Score each dimension from 0 to 100 and justify it: customer demand, problem severity, "
-    "willingness to pay/profitability, reachable market scope, competitive intensity "
-    "(higher score means more room to differentiate), ease/cost of customer acquisition, "
-    "technical feasibility and speed to MVP. Give an overall weighted score and confidence. "
-    "Do not fabricate quantitative market sizes or customer evidence."
+    "Score each dimension from 0 to 100 and justify it with evidence quality: "
+    "customer demand (25%), willingness to pay and profitability potential (20%), "
+    "ease and cost of customer acquisition (15%), competitive gap/differentiation "
+    "opportunity (15%), reachable market scope (10%), technical feasibility (10%), "
+    "and speed to a testable MVP (5%). Calculate the weighted total using these weights. "
+    "A higher competitive-gap score means a clearer underserved position, not simply "
+    "fewer competitors. State confidence separately and list missing evidence. "
+    "Never fabricate market sizes, margins, CAC, customer counts or willingness to pay."
 )
 
 def run_board_meeting(problem_space: str = "Find an underserved, profitable software business we can launch with near-zero cash",
