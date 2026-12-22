@@ -41,6 +41,17 @@ with st.sidebar:
         if st.form_submit_button("Research prospective customers"):
             tid=store.enqueue("prospect_research",{"niche":niche,"region":prospect_region})
             st.success("Queued "+tid)
+    with st.form("outreach_task"):
+        company=st.text_input("Company for outreach draft")
+        website=st.text_input("Public company website")
+        product=st.text_area("Product being validated","A small software product currently being validated",height=60)
+        pain=st.text_area("Unverified pain hypothesis","A possible workflow problem to ask about",height=60)
+        if st.form_submit_button("Draft outreach for approval"):
+            if not company.strip():
+                st.error("Enter a company name.")
+            else:
+                tid=store.enqueue("draft_outreach",{"company":company,"website":website,"product":product,"pain_hypothesis":pain})
+                st.success("Queued outreach draft "+tid+"; nothing will be sent.")
     with st.form("metric_task"):
         metric=st.text_input("Business metric","interviews_completed")
         value=st.number_input("Value",value=0.0)
@@ -93,7 +104,7 @@ with tab_crm:
         st.dataframe(prospects,use_container_width=True,hide_index=True)
     else: st.info("Queue a prospect research task from the sidebar. This discovers public company pages; it does not find private contact details or contact anyone.")
     st.subheader("Draft outreach")
-    st.caption("Use the sidebar engineering? No—queue outreach drafts via Python task payload with company, website, product and pain_hypothesis. Drafts go to approval and are never sent.")
+    st.caption("Drafts queued from the sidebar are added to the approval inbox. They are never sent automatically.")
 with tab_engineering:
     st.subheader("Engineering draft artifacts")
     st.caption("Generated files are review-only. They are not executed, pushed to GitHub or deployed by this worker.")
