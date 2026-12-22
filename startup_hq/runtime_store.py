@@ -53,6 +53,19 @@ class RuntimeStore:
         self.event("Founder", "task_queued", f"Queued {kind}", task_id)
         return task_id
 
+    def requeue_stale(self, stale_minutes=180):
+        """Recover jobs left running after a Colab/runtime crash."""
+        from datetime import timedelta
+        cutoff = (datetime.now(timezone.utc) - timedelta(minutes=stale_minutes)).isoformat()
+        with self.connect() as db:
+            rows = db.execute("SELECT id FROM tasks WHERE status='running' AND updated_at < ?", (cutoff,)).fetchall()
+            for row in rows:
+                db.execute("UPDATE tasks SET status='queued',updated_at=?,started_at=NULL WHERE id=?",
+                           (utcnow(), row["id"]))
+        for row in rows:
+            self.event("Worker", "stale_task_requeued", f"Recovered after {stale_minutes} minutes without update", row["id"])
+        return len(rows)
+
     def claim(self):
         with self.connect() as db:
             db.execute("BEGIN IMMEDIATE")
