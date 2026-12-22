@@ -70,3 +70,18 @@ streamlit run startup_hq/dashboard.py
 
 ## Next hardening steps
 Before unattended operation, add isolated code execution (container sandbox), scoped GitHub App credentials and stronger PR validation, a real CRM/email provider with explicit per-message approval, durable cloud worker hosting, authentication beyond a shared password, backups, rate limits, monitoring and spend caps.
+
+
+## Autonomous Product Factory
+
+A scheduled GitHub Actions workflow can independently research a product opportunity, select a narrow MVP, generate a static browser application, validate it on an isolated runner, open a GitHub PR and deploy the validated artifact to GitHub Pages.
+
+- Workflow: `.github/workflows/autonomous-product-factory.yml`
+- Implementation: `scripts/autonomous_factory.py`
+- Setup and limitations: [docs/AUTONOMOUS_PRODUCT_FACTORY.md](docs/AUTONOMOUS_PRODUCT_FACTORY.md)
+- Cadence: weekly, with manual dispatch available.
+- One product per run; generated products use vanilla HTML, CSS and JavaScript.
+
+**Default setup uses GitHub Models** through the short-lived Actions token with `models: read`; no personal token or model API secret is needed. Optionally set `FACTORY_MODEL`. GitHub Models has free-use limits. To use Qwen instead, configure a reachable HTTPS Ollama endpoint in `OLLAMA_BASE_URL` (and optional `OLLAMA_API_KEY` / `OLLAMA_MODEL`); the temporary Colab-local server is not reachable from GitHub-hosted runners. Enable GitHub Pages with **GitHub Actions** as its deployment source.
+
+After configuration, the workflow can run without a per-product brief. It creates a PR trail and deploys the validated static artifact automatically. It does not auto-merge generated PRs, send customer outreach, spend money, or claim that search snippets prove customer demand. A successful smoke test is not proof of production readiness or product-market fit.
