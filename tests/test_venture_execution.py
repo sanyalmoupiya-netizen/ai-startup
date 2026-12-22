@@ -29,9 +29,12 @@ def test_normalise_plan_adds_external_action_guardrails():
         "target_customer": "Small firms",
         "problem": "Manual work",
         "value_proposition": "Save time",
+        "budget_policy": "Spend ₹50,000",
+        "external_actions": {"customer_contact": "send automatically"},
     })
     assert plan["budget_policy"].startswith("₹0")
     assert "requires founder approval" in plan["external_actions"]["customer_contact"]
+    assert "requires founder approval" in plan["external_actions"]["spending_or_purchases"]
 
 
 def test_only_explicit_reject_blocks_engineering():
