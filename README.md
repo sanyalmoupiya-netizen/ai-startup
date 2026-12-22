@@ -69,4 +69,4 @@ streamlit run startup_hq/dashboard.py
 - Search snippets are leads, not verified primary research. Model scores are judgments, not measured probabilities. Validate demand with customer interviews and real willingness-to-pay evidence.
 
 ## Next hardening steps
-Before unattended operation, add isolated code execution (container sandbox), scoped GitHub App credentials and PR creation, a real CRM/email provider with explicit per-message approval, durable cloud worker hosting, authentication beyond a shared password, backups, rate limits, monitoring and spend caps.
+Before unattended operation, add isolated code execution (container sandbox), scoped GitHub App credentials and stronger PR validation, a real CRM/email provider with explicit per-message approval, durable cloud worker hosting, authentication beyond a shared password, backups, rate limits, monitoring and spend caps.
