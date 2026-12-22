@@ -1,3 +1,5 @@
+from startup_hq.engineering_team import build_product_task
+
 def test_debugger_agent_gets_one_bounded_repair_pass(tmp_path, monkeypatch):
     import startup_hq.engineering_team as team
 
