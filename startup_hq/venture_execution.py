@@ -31,7 +31,14 @@ def normalise_plan(plan: dict[str, Any]) -> dict[str, Any]:
     missing = [key for key in required if not str(plan.get(key, "")).strip()]
     if missing:
         raise ValueError("Venture plan is missing required fields: " + ", ".join(missing))
-    plan.setdefault("budget_policy", "₹0 starting cash; free/open-source tools only")
+    # Enforce the founder's operating policy even if the model emits conflicting fields.
+    plan["budget_policy"] = "₹0 starting cash; free/open-source tools only; no paid services or purchases."
+    plan["decision_mode"] = "autonomous internal decisions; founder approval for external actions"
+    plan["external_actions"] = {
+        "customer_contact": "requires founder approval",
+        "spending_or_purchases": "requires founder approval",
+        "publishing_or_deployment": "requires founder approval",
+    }
     plan.setdefault("revenue_model", "Unvalidated pricing hypothesis; test willingness to pay")
     plan.setdefault("validation_experiments", [])
     plan.setdefault("mvp_scope", [])
@@ -39,11 +46,6 @@ def normalise_plan(plan: dict[str, Any]) -> dict[str, Any]:
     plan.setdefault("risks", [])
     plan.setdefault("assumptions", [])
     plan.setdefault("success_metrics", [])
-    plan.setdefault("external_actions", {
-        "customer_contact": "requires founder approval",
-        "spending": "requires founder approval",
-        "publishing_or_deployment": "requires founder approval",
-    })
     return plan
 
 
