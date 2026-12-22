@@ -1,64 +1,124 @@
-"""Remote-capable, password-gated founder console with live task and event views."""
-import os, hmac
+"""Password-gated founder console: live operations, CRM, approvals and reports."""
+import os, hmac, json
+from pathlib import Path
 import streamlit as st
 from startup_hq.runtime_store import RuntimeStore
 from startup_hq.workspace import Workspace
 
-st.set_page_config(page_title="AI Startup HQ", page_icon="🚀", layout="wide")
+st.set_page_config(page_title="AI Startup HQ",page_icon="🚀",layout="wide")
 st.title("🚀 AI Startup HQ — Founder Console")
-st.caption("Live queue and event history. The worker must be running separately.")
-expected = os.getenv("STARTUP_HQ_DASHBOARD_TOKEN", "")
+st.caption("Operational visibility and approval centre. Approval records do not automatically send messages, merge code or deploy.")
+expected=os.getenv("STARTUP_HQ_DASHBOARD_TOKEN","")
 if expected:
-    supplied = st.text_input("Dashboard access token", type="password")
-    if not hmac.compare_digest(supplied, expected):
-        st.info("Enter the access token configured in the Colab runtime.")
-        st.stop()
-elif os.getenv("STARTUP_HQ_ALLOW_UNAUTHENTICATED") != "1":
-    st.error("Dashboard locked: set STARTUP_HQ_DASHBOARD_TOKEN before starting Streamlit.")
-    st.stop()
+    supplied=st.text_input("Dashboard access token",type="password")
+    if not hmac.compare_digest(supplied,expected):
+        st.info("Enter the access token configured in the runtime."); st.stop()
+elif os.getenv("STARTUP_HQ_ALLOW_UNAUTHENTICATED")!="1":
+    st.error("Dashboard locked: configure STARTUP_HQ_DASHBOARD_TOKEN."); st.stop()
 
-data_dir = os.getenv("STARTUP_HQ_DATA_DIR", "runs")
-store = RuntimeStore(data_dir)
+data_dir=os.getenv("STARTUP_HQ_DATA_DIR","runs")
+store=RuntimeStore(data_dir)
+
+with st.sidebar:
+    st.header("Founder controls")
+    st.caption("Tasks are queued for the worker. Keep Colab running.")
+    with st.form("board_task"):
+        space=st.text_area("Market / problem space","Find an underserved software product opportunity in India",height=90)
+        region=st.text_input("Region","India")
+        submit=st.form_submit_button("Queue market research")
+        if submit:
+            tid=store.enqueue("board_meeting",{"problem_space":space,"region":region})
+            st.success("Queued "+tid)
+    with st.form("engineering_task"):
+        request=st.text_area("Engineering request","Build a minimal MVP landing page and lead-capture form",height=90)
+        context=st.text_area("Relevant project context","Python package; Streamlit dashboard; Colab worker",height=60)
+        if st.form_submit_button("Generate code draft"):
+            tid=store.enqueue("build_spec",{"request":request,"context":context})
+            st.success("Queued "+tid)
+    with st.form("prospect_task"):
+        niche=st.text_input("Customer segment / niche","small clinics and diagnostic centres")
+        prospect_region=st.text_input("Prospect region","India")
+        if st.form_submit_button("Research prospective customers"):
+            tid=store.enqueue("prospect_research",{"niche":niche,"region":prospect_region})
+            st.success("Queued "+tid)
+    with st.form("metric_task"):
+        metric=st.text_input("Business metric","interviews_completed")
+        value=st.number_input("Value",value=0.0)
+        unit=st.text_input("Unit","count")
+        note=st.text_input("Context / source")
+        if st.form_submit_button("Record metric"):
+            store.add_metric(metric,value,unit,note)
+            st.success("Metric recorded")
+
 @st.fragment(run_every=5)
 def live_panel():
-    tasks = store.tasks()
-    events = store.events()
-    queued = sum(t["status"] == "queued" for t in tasks)
-    running = sum(t["status"] == "running" for t in tasks)
-    completed = sum(t["status"] == "completed" for t in tasks)
-    failed = sum(t["status"] == "failed" for t in tasks)
-    a,b,c,d = st.columns(4)
-    a.metric("Queued", queued); b.metric("Running", running)
-    c.metric("Completed", completed); d.metric("Failed", failed)
+    tasks=store.tasks(); events=store.events()
+    queued=sum(t["status"]=="queued" for t in tasks)
+    running=sum(t["status"]=="running" for t in tasks)
+    completed=sum(t["status"]=="completed" for t in tasks)
+    failed=sum(t["status"]=="failed" for t in tasks)
+    a,b,c,d=st.columns(4)
+    a.metric("Queued",queued); b.metric("Running",running); c.metric("Completed",completed); d.metric("Failed",failed)
     st.subheader("Task queue")
     if tasks:
-        st.dataframe([{k:t.get(k) for k in ("id","kind","status","created_at","started_at","finished_at","result_path","error")} for t in tasks],
-                     use_container_width=True, hide_index=True)
-    else:
-        st.info("No tasks yet. Enqueue a board meeting from the Colab notebook.")
-    st.subheader("Live activity feed")
+        st.dataframe([{k:t.get(k) for k in ("id","kind","status","created_at","started_at","finished_at","result_path","error")} for t in tasks],use_container_width=True,hide_index=True)
+    else: st.info("No tasks yet.")
+    st.subheader("Agent activity feed")
     if events:
-        st.dataframe([{k:e.get(k) for k in ("created_at","agent","event","detail","task_id")} for e in events],
-                     use_container_width=True, hide_index=True)
-    else:
-        st.info("No activity events yet.")
+        st.dataframe([{k:e.get(k) for k in ("created_at","agent","event","detail","task_id")} for e in events],use_container_width=True,hide_index=True)
+    else: st.info("No activity events yet.")
 live_panel()
 
 st.divider()
-st.subheader("Completed board meeting reports")
-reports = Workspace(data_dir).list_reports()
-st.metric("Saved reports", len(reports))
-for report in reports:
-    with st.expander(f'{report.get("timestamp_utc","Board meeting")} — {report.get("status","unknown")}'):
-        st.write("**CEO decision**")
-        st.write(report.get("ceo_decision", ""))
-        st.write("**Independent audit**")
-        st.write(report.get("independent_audit", ""))
-        st.write("**Evidence**")
-        for item in report.get("evidence", []):
-            if item.get("url"):
-                st.markdown(f'- [{item.get("title","Source")}]({item["url"]})')
-        st.write("**Agent analyses**")
-        for name, answer in report.get("specialist_analyses", {}).items():
-            st.markdown(f"**{name}**")
-            st.write(answer)
+tab_approvals,tab_crm,tab_engineering,tab_finance,tab_reports=st.tabs(["Approvals","Customer pipeline","Engineering drafts","Business metrics","Board reports"])
+with tab_approvals:
+    st.subheader("Approval inbox")
+    st.warning("Approving an item records your review only. It does not send email, publish code, merge a PR, spend money or deploy.")
+    for item in store.approvals():
+        with st.expander(f'{item["category"].upper()} · {item["title"]} · {item["status"]}'):
+            st.json(item["payload"])
+            st.caption("Created "+item["created_at"])
+            if item["status"]=="pending":
+                note=st.text_input("Review note",key="note_"+item["id"])
+                left,right=st.columns(2)
+                if left.button("Approve record",key="approve_"+item["id"]):
+                    store.review_approval(item["id"],"approved",note); st.rerun()
+                if right.button("Reject record",key="reject_"+item["id"]):
+                    store.review_approval(item["id"],"rejected",note); st.rerun()
+with tab_crm:
+    st.subheader("Prospect research CRM")
+    prospects=store.prospects()
+    st.metric("Public web prospects saved",len(prospects))
+    if prospects:
+        st.dataframe(prospects,use_container_width=True,hide_index=True)
+    else: st.info("Queue a prospect research task from the sidebar. This discovers public company pages; it does not find private contact details or contact anyone.")
+    st.subheader("Draft outreach")
+    st.caption("Use the sidebar engineering? No—queue outreach drafts via Python task payload with company, website, product and pain_hypothesis. Drafts go to approval and are never sent.")
+with tab_engineering:
+    st.subheader("Engineering draft artifacts")
+    st.caption("Generated files are review-only. They are not executed, pushed to GitHub or deployed by this worker.")
+    root=Path(data_dir)/"engineering_drafts"
+    if root.exists():
+        for p in sorted(root.rglob("*")):
+            if p.is_file():
+                with st.expander(str(p.relative_to(root))):
+                    st.code(p.read_text(encoding="utf-8",errors="replace")[:30000],language=p.suffix.lstrip(".") or "text")
+                    st.download_button("Download draft",p.read_bytes(),file_name=p.name,key="download_"+str(p))
+    else: st.info("No engineering drafts yet.")
+with tab_finance:
+    st.subheader("Manually recorded business metrics")
+    metrics=store.metrics()
+    if metrics: st.dataframe(metrics,use_container_width=True,hide_index=True)
+    else: st.info("No metrics recorded. Do not treat model-generated projections as actual revenue.")
+with tab_reports:
+    reports=Workspace(data_dir).list_reports()
+    st.metric("Saved board reports",len(reports))
+    for report in reports:
+        with st.expander(f'{report.get("timestamp_utc","Board meeting")} — {report.get("status","unknown")}'):
+            st.write("**CEO decision**"); st.write(report.get("ceo_decision",""))
+            st.write("**Independent audit**"); st.write(report.get("independent_audit",""))
+            st.write("**Evidence**")
+            for item in report.get("evidence",[]):
+                if item.get("url"): st.markdown(f'- [{item.get("title","Source")}]({item["url"]})')
+            for name,answer in report.get("specialist_analyses",{}).items():
+                st.markdown("**"+name+"**"); st.write(answer)
