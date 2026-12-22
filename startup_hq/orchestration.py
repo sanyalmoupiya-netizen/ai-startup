@@ -65,6 +65,7 @@ def run_board_meeting(problem_space: str = "Find an underserved, profitable soft
         "evidence": evidence,
         "team": list(registry.agents),
         "spawned_agents": spawned,
+        "spawned_agent_specs": registry.spawn_log,
         "specialist_analyses": contributions,
         "peer_reviews": peer_reviews,
         "ceo_decision": ceo,
