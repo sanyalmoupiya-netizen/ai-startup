@@ -10,10 +10,11 @@ def publish_approved_code(payload, root, task_id, emit):
     approval_id=payload.get("approval_id","")
     approvals={a["id"]:a for a in store.approvals()}
     approval=approvals.get(approval_id)
-    if not approval or approval["category"]!="code_review" or approval["status"]!="approved":
+    if not approval or approval["category"] not in {"code_review", "product_code_review"} or approval["status"]!="approved":
         raise PermissionError("A matching code_review approval is required before publishing.")
     token=os.getenv("STARTUP_HQ_GITHUB_TOKEN","")
     repo=os.getenv("STARTUP_HQ_GITHUB_REPO","")
+    repo = str(payload.get("repository") or repo).strip()
     if not token or not repo or "/" not in repo:
         raise RuntimeError("Set STARTUP_HQ_GITHUB_TOKEN and STARTUP_HQ_GITHUB_REPO in the Colab runtime.")
     headers={"Authorization":f"Bearer {token}","Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"}
@@ -49,12 +50,13 @@ def publish_approved_code(payload, root, task_id, emit):
         "message":"AI Startup HQ: founder-approved engineering draft",
         "tree":new_tree["sha"],"parents":[base_sha]})
     api("POST",f"/repos/{owner}/{name}/git/refs",json={"ref":"refs/heads/"+branch,"sha":commit["sha"]})
-    plan=approval["payload"].get("test_plan",[])
-    risks=approval["payload"].get("risks",[])
+    plan=approval["payload"].get("test_plan",approval["payload"].get("test_strategy",[]))
+    qa_review=approval["payload"].get("qa_review",{})
+    risks=approval["payload"].get("risks",qa_review.get("findings",[]))
     body=("## AI Startup HQ engineering draft\n\n"
           "This pull request was created from a founder-approved generated draft.\n\n"
           "### Test plan (not yet executed)\n"+"\n".join("- "+str(x) for x in plan)+
-          "\n\n### Risks\n"+"\n".join("- "+str(x) for x in risks)+
+          "\n\n### QA review\n"+str(qa_review.get("verdict","Not supplied"))+"\n\n### Risks / findings\n"+"\n".join("- "+str(x) for x in risks)+
           "\n\nPython syntax was parsed where applicable. No runtime tests were executed. Please review before merging.")
     pr=api("POST",f"/repos/{owner}/{name}/pulls",json={
         "title":"AI Startup HQ: review generated engineering draft",
