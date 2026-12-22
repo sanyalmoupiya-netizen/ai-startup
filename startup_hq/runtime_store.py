@@ -1,10 +1,12 @@
-"""Durable SQLite task queue, CRM, approval inbox and append-only activity log."""
+"""Durable SQLite task queue, CRM, approvals and append-only activity log."""
 from pathlib import Path
 from datetime import datetime, timezone, timedelta
 import json, os, sqlite3, uuid
 
+
 def utcnow():
     return datetime.now(timezone.utc).isoformat()
+
 
 class RuntimeStore:
     def __init__(self, root=None):
@@ -50,7 +52,6 @@ class RuntimeStore:
             CREATE INDEX IF NOT EXISTS idx_events_created ON events(id DESC);
             CREATE INDEX IF NOT EXISTS idx_approvals_status ON approvals(status, created_at);
             """)
-            # Lightweight forward-compatible migration for databases created by older releases.
             cols={x["name"] for x in db.execute("PRAGMA table_info(tasks)")}
             if "result_path" not in cols: db.execute("ALTER TABLE tasks ADD COLUMN result_path TEXT")
             if "error" not in cols: db.execute("ALTER TABLE tasks ADD COLUMN error TEXT")
@@ -61,7 +62,7 @@ class RuntimeStore:
                        (utcnow(), task_id, agent, event, str(detail)[:12000]))
 
     def enqueue(self, kind="board_meeting", payload=None):
-        allowed={"board_meeting","build_spec","prospect_research","draft_outreach","publish_code"}
+        allowed={"board_meeting","venture_cycle","build_spec","prospect_research","draft_outreach","publish_code","build_product"}
         if kind not in allowed:
             raise ValueError(f"Unsupported task kind: {kind}")
         task_id, now = str(uuid.uuid4()), utcnow()
