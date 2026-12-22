@@ -59,7 +59,19 @@ with st.sidebar:
             if st.form_submit_button("Generate code draft"):
                 tid = store.enqueue("build_spec", {"request": request, "context": context})
                 st.success("Queued " + tid)
-        with st.form("prospect_task"):
+        with st.form("build_product_task"):
+        st.subheader("Full product engineering team")
+        product_name = st.text_input("Product name", "First MVP")
+        product_brief = st.text_area("Product specification", "Describe the user, problem, core workflow, required pages and success criteria.", height=110)
+        product_stack = st.text_input("Preferred stack", "Choose a free stack; Python FastAPI, SQLite and a lightweight frontend where appropriate.")
+        product_repo = st.text_input("Target GitHub repository (owner/name)", os.getenv("STARTUP_HQ_GITHUB_REPO", ""))
+        if st.form_submit_button("Build product with engineering team", type="primary"):
+            if not product_brief.strip():
+                st.error("Provide a product specification.")
+            else:
+                tid = store.enqueue("build_product", {"product_name": product_name, "product_brief": product_brief, "stack": product_stack, "repository": product_repo})
+                st.success("Engineering team queued: " + tid + ". It will create reviewable source files; no generated code is executed here.")
+    with st.form("prospect_task"):
             niche = st.text_input("Customer segment / niche", "small clinics and diagnostic centres")
             prospect_region = st.text_input("Prospect region", "India", key="prospect_region")
             if st.form_submit_button("Research prospective customers"):
@@ -114,7 +126,7 @@ def live_panel():
 live_panel()
 
 st.divider()
-tab_venture, tab_approvals, tab_crm, tab_engineering, tab_finance, tab_reports = st.tabs(
+tab_venture, tab_approvals, tab_crm, tab_engineering, tab_finance, tab_reports, tab_products = st.tabs(
     ["Venture plan", "Approvals", "Customer pipeline", "Engineering drafts", "Business metrics", "Board reports", "Products & pilots"]
 )
 
@@ -156,9 +168,9 @@ with tab_approvals:
         with st.expander(f'{item["category"].upper()} · {item["title"]} · {item["status"]}'):
             st.json(item["payload"])
             st.caption("Created " + item["created_at"])
-            if item["category"] == "code_review" and item["status"] == "approved":
+            if item["category"] in {"code_review", "product_code_review"} and item["status"] == "approved":
                 if st.button("Publish approved draft as GitHub pull request", key="publish_" + item["id"]):
-                    tid = store.enqueue("publish_code", {"approval_id": item["id"]})
+                    tid = store.enqueue("publish_code", {"approval_id": item["id"], "repository": item["payload"].get("repository", "")})
                     st.success("Queued GitHub PR creation " + tid + "; it will not merge.")
             if item["status"] == "pending":
                 note = st.text_input("Review note", key="note_" + item["id"])
@@ -191,7 +203,7 @@ with tab_crm:
 
 with tab_engineering:
     st.subheader("Engineering draft artifacts")
-    st.caption("Generated files are review-only. They are not executed, pushed to GitHub or deployed by this worker.")
+    st.caption("Generated files are reviewed by the engineering team. The worker does not execute generated code. Approved drafts can be published as GitHub draft PRs; CI runs in GitHub Actions.")
     root = Path(data_dir) / "engineering_drafts"
     if root.exists():
         for p in sorted(root.rglob("*")):
