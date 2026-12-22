@@ -3,6 +3,7 @@ import argparse, json, os, signal, time, traceback
 from .runtime_store import RuntimeStore
 from .orchestration import run_board_meeting
 from .departments import build_spec_task, prospect_task, outreach_task
+from .github_publish import publish_approved_code
 
 def run(root=None, poll_seconds=5, once=False):
     store=RuntimeStore(root)
@@ -44,6 +45,12 @@ def run(root=None, poll_seconds=5, once=False):
             elif kind=="draft_outreach":
                 result=outreach_task(payload,store.root,emit)
                 result_path=store.root/"outreach_drafts"/(task_id+".json")
+                result_path.parent.mkdir(parents=True,exist_ok=True)
+                result_path.write_text(json.dumps(result,indent=2),encoding="utf-8")
+                result=str(result_path)
+            elif kind=="publish_code":
+                result=publish_approved_code(payload,store.root,task_id,emit)
+                result_path=store.root/"published_prs"/(task_id+".json")
                 result_path.parent.mkdir(parents=True,exist_ok=True)
                 result_path.write_text(json.dumps(result,indent=2),encoding="utf-8")
                 result=str(result_path)
