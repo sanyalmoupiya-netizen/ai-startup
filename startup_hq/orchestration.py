@@ -46,19 +46,19 @@ def run_board_meeting(problem_space: str = "Find an underserved, profitable soft
         )
         emit(name, "analysis_completed", "First-pass assessment completed")
 
-    first_packet = "\\n\\n".join(f"## {n}\\n{v}" for n, v in contributions.items())
+    first_packet = "\n\n".join(f"## {n}\n{v}" for n, v in contributions.items())
     peer_reviews = {}
     for name in specialist_names:
         emit(name, "peer_review_started", "Reviewing colleagues' proposals")
         peer_reviews[name] = registry.agents[name].respond(
-            context + "\\n\\nColleagues' first-pass reports:\\n" + first_packet +
-            "\\n\\nCoordinate with the team: identify one disagreement, one dependency "
+            context + "\n\nColleagues' first-pass reports:\n" + first_packet +
+            "\n\nCoordinate with the team: identify one disagreement, one dependency "
             "on another function, and one revision to your recommendation. Do not repeat "
             "the entire first report."
         )
         emit(name, "peer_review_completed", "Cross-functional review completed")
-    packet = first_packet + "\\n\\n## Cross-functional coordination round\\n" + (
-        "\\n\\n".join(f"### {n} response\\n{v}" for n, v in peer_reviews.items())
+    packet = first_packet + "\n\n## Cross-functional coordination round\n" + (
+        "\n\n".join(f"### {n} response\n{v}" for n, v in peer_reviews.items())
     )
     emit("CEO", "decision_started", "Synthesizing candidate ranking and experiment")
     ceo = registry.agents["CEO"].respond(
