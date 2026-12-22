@@ -104,28 +104,44 @@ def _research_signals() -> list[dict]:
 
 
 def _chat(messages: list[dict], max_tokens: int = 3000) -> str:
-    base = os.getenv("OLLAMA_BASE_URL", "").strip().rstrip("/")
-    if not base:
-        raise RuntimeError("Missing OLLAMA_BASE_URL secret: configure a reachable HTTPS Ollama endpoint.")
-    parsed = urllib.parse.urlparse(base)
-    if parsed.scheme != "https" or not parsed.netloc:
-        raise RuntimeError("OLLAMA_BASE_URL must be a reachable HTTPS URL; do not expose an unauthenticated local Ollama server.")
-    model = os.getenv("OLLAMA_MODEL", "qwen2.5:3b").strip()
-    payload = json.dumps({
-        "model": model, "stream": False, "messages": messages,
-        "options": {"temperature": 0.2, "num_predict": max_tokens},
-    }).encode()
-    headers = {"Content-Type": "application/json"}
-    api_key = os.getenv("OLLAMA_API_KEY", "").strip()
-    if api_key:
-        headers["Authorization"] = "Bearer " + api_key
-    request = urllib.request.Request(base + "/api/chat", data=payload, headers=headers, method="POST")
+    """Use zero-setup GitHub Models in Actions, or an explicitly configured Ollama endpoint."""
+    ollama_base = os.getenv("OLLAMA_BASE_URL", "").strip().rstrip("/")
+    if ollama_base:
+        parsed = urllib.parse.urlparse(ollama_base)
+        if parsed.scheme != "https" or not parsed.netloc:
+            raise RuntimeError("OLLAMA_BASE_URL must be HTTPS; never expose an unauthenticated local Ollama server.")
+        model = os.getenv("OLLAMA_MODEL", "qwen2.5:3b").strip()
+        payload = json.dumps({
+            "model": model, "stream": False, "messages": messages,
+            "options": {"temperature": 0.2, "num_predict": max_tokens},
+        }).encode()
+        endpoint = ollama_base + "/api/chat"
+        api_key = os.getenv("OLLAMA_API_KEY", "").strip()
+        headers = {"Content-Type": "application/json"}
+        if api_key:
+            headers["Authorization"] = "Bearer " + api_key
+    else:
+        # GitHub Actions issues a short-lived token with models:read; no PAT or
+        # third-party inference secret is needed for the default backend.
+        token = os.getenv("GITHUB_TOKEN", "").strip()
+        if not token:
+            raise RuntimeError("Missing GITHUB_TOKEN. In Actions, grant models: read permission.")
+        model = os.getenv("FACTORY_MODEL", "openai/gpt-4.1-mini").strip()
+        payload = json.dumps({
+            "model": model, "messages": messages, "max_tokens": max_tokens,
+            "temperature": 0.2,
+        }).encode()
+        endpoint = "https://models.github.ai/inference/chat/completions"
+        headers = {"Content-Type": "application/json", "Authorization": "Bearer " + token}
+    request = urllib.request.Request(endpoint, data=payload, headers=headers, method="POST")
     try:
         with urllib.request.urlopen(request, timeout=240) as response:
             data = json.loads(response.read().decode("utf-8"))
     except urllib.error.URLError as exc:
-        raise RuntimeError("Could not reach the configured Ollama endpoint.") from exc
-    return data["message"]["content"]
+        raise RuntimeError("Could not reach the configured model inference endpoint.") from exc
+    if ollama_base:
+        return data["message"]["content"]
+    return data["choices"][0]["message"]["content"]
 
 
 def generate(output: Path) -> dict:
