@@ -92,6 +92,67 @@ streamlit run startup_hq/dashboard.py
 Before unattended operation, add isolated code execution (container sandbox), scoped GitHub App credentials and stronger PR validation, a real CRM/email provider with explicit per-message approval, durable cloud worker hosting, authentication beyond a shared password, backups, rate limits, monitoring and spend caps.
 
 
+## Product portfolio, free pilots and feedback loop (new)
+
+The **Products & pilots** Founder Console tab adds a first durable control plane for running small, founder-supervised product pilots:
+
+- Register each product with its repository and preview URLs.
+- Prepare a prospect-specific free-pilot invitation draft and hold it in a pending approval queue.
+- Approve an invitation only for **manual sending by the founder**. The application does not send email, DMs or other messages.
+- Record human-provided ratings and feedback, keeping the source label visible.
+- Convert feedback into proposed, prioritised backlog items. Proposed work is not represented as implemented work.
+- Record a release request with commit/PR URL, preview URL and QA/security notes.
+- Approve a release only for a **manual deployment by the founder**. The application does not deploy it.
+
+All records use the existing SQLite database in the configured data directory and therefore persist with the Drive-backed Colab runtime when the data directory is on Drive.
+
+### What this does not yet do
+
+This is a control-plane foundation, not an autonomous software factory. The current worker still creates bounded engineering drafts; it does not safely generate and execute a complete production application, run untrusted generated code in an isolated sandbox, repair arbitrary failures, provision Supabase/Cloudflare resources, or deploy a live product. The feedback form in this release is founder-entered; it is not yet a public customer portal. The invitation approval is permission for you to send the draft yourself, not a sent message. A release approval is not a deployment.
+
+Before public pilots, add a separately hosted feedback intake endpoint with product-scoped abuse protection, authenticated customer access, privacy/retention controls and rate limits. Before automated code execution, add an ephemeral isolated sandbox with network disabled by default, resource limits, dependency allowlists, secret scanning and a test-only credential scope. Before deployment automation, add provider-specific free-tier quota checks and a human approval action tied to an exact immutable commit and deployment target.
+
+### Recommended launch sequence
+
+1. Register one narrowly scoped product in Products & pilots.
+2. Build and review the MVP in a separate product repository; attach its GitHub PR and preview URL.
+3. Test it yourself and document the test/security evidence.
+4. Research a small set of relevant organisations using public business information; treat fit as a hypothesis.
+5. Add one invitation draft at a time and approve it for manual sending only after reviewing the organisation and message.
+6. Enter feedback only when it came from a real person; never label model-generated guesses as customer feedback.
+7. Convert feedback into backlog items, implement and test changes in the product repository, then request a new release approval.
+
+
+## Multi-agent product engineering pipeline
+
+The **Full product engineering team** task adds a bounded, multi-stage engineering workflow:
+
+1. **Engineering Manager** validates the brief and coordinates the build.
+2. **Architect** proposes a small architecture, file plan, setup steps and test strategy.
+3. **Implementation Agent** generates each planned source file into `runs/engineering_drafts/generated_artifacts/`.
+4. **QA Agent** reviews the generated source for concrete defects, missing tests and security risks.
+5. **Debugger Agent** gets one bounded repair pass if QA returns NEEDS_WORK, then QA reviews the revised files again. This is model-based review, not proof that the application works.
+6. **Founder approval** is required before the generated files can be published.
+7. **GitHub Actions** is the execution environment for CI after a draft PR is opened. The Colab worker does not execute generated code.
+8. **Release Engineer** is supported by a manual Cloudflare Workers deployment workflow template in `templates/cloudflare-workers-deploy.yml`.
+
+### Run it
+
+In the Founder Console sidebar, open **Full product engineering team**, enter a product name, detailed product brief, preferred stack and target GitHub repository in `owner/name` format, then queue the build. The Ollama worker generates a bounded set of text files and stores a QA review. Review the files and approval record in the Engineering drafts and Approvals tabs.
+
+After approving the `product_code_review` approval, use **Publish approved draft as GitHub pull request**. The worker uses `STARTUP_HQ_GITHUB_TOKEN` and the selected repository (or `STARTUP_HQ_GITHUB_REPO` fallback) to create a branch and draft PR. Use a fine-grained token limited to the intended product repository, with Contents and Pull Requests read/write. Never paste the token into the product brief or model prompt.
+
+### Testing and deployment boundaries
+
+- The generation worker does not run generated code. This avoids executing untrusted model output inside the Colab process or alongside Drive credentials.
+- The generated product repository should include its own CI workflow. GitHub Actions runs tests on an ephemeral hosted runner after PR creation. The PR is not merged automatically.
+- The current pipeline does not yet read failed CI logs and autonomously patch the PR. Debugger-agent repair iterations are a next implementation stage.
+- The Cloudflare deployment template is manual-dispatch only and uses a GitHub Environment named `production`. Configure required reviewers for that environment, then add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as protected secrets in the product repository. The template assumes a valid Wrangler project with `wrangler.toml` or `wrangler.jsonc` and a working `npm ci` setup.
+- No deployment is performed by the Colab worker. The workflow must be copied to the product repository and manually dispatched after CI and founder review.
+- Cloudflare free-tier eligibility and quotas depend on the product's usage and current provider terms. Do not enable billing or upgrade a plan without explicit founder approval.
+
+This is a real code-generation-to-GitHub-PR pipeline, but not yet a hands-off production engineering organisation. The generated source still needs human review, CI evidence, and deployment configuration.
+
 ## Autonomous Product Factory
 
 A scheduled GitHub Actions workflow can independently research a product opportunity, select a narrow MVP, generate a static browser application, validate it on an isolated runner, open a GitHub PR and deploy the validated artifact to GitHub Pages.
