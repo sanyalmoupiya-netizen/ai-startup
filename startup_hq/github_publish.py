@@ -50,8 +50,9 @@ def publish_approved_code(payload, root, task_id, emit):
         "message":"AI Startup HQ: founder-approved engineering draft",
         "tree":new_tree["sha"],"parents":[base_sha]})
     api("POST",f"/repos/{owner}/{name}/git/refs",json={"ref":"refs/heads/"+branch,"sha":commit["sha"]})
-    plan=approval["payload"].get("test_plan",[])
-    risks=approval["payload"].get("risks",[])
+    plan=approval["payload"].get("test_plan",approval["payload"].get("test_strategy",[]))
+    qa_review=approval["payload"].get("qa_review",{})
+    risks=approval["payload"].get("risks",qa_review.get("findings",[]))
     body=("## AI Startup HQ engineering draft\n\n"
           "This pull request was created from a founder-approved generated draft.\n\n"
           "### Test plan (not yet executed)\n"+"\n".join("- "+str(x) for x in plan)+
