@@ -25,6 +25,12 @@ else:
             for name, answer in report.get("specialist_analyses", {}).items():
                 st.markdown(f"### {name}")
                 st.write(answer)
+            st.subheader("Cross-functional peer reviews")
+            for name, answer in report.get("peer_reviews", {}).items():
+                st.markdown(f"### {name}")
+                st.write(answer)
+            st.subheader("Newly spawned agent specifications")
+            st.json(report.get("spawned_agent_specs", []))
             st.subheader("CEO decision")
             st.write(report.get("ceo_decision"))
             st.subheader("Independent audit")
