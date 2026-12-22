@@ -1,48 +1,67 @@
-"""A simple sequential board-meeting workflow."""
+"""Research-led multi-agent venture discovery and decision workflow."""
 from datetime import datetime, timezone
-import json
-from pathlib import Path
 from .agents import TEAM
+from .registry import AgentRegistry
+from .research import market_search
+from .workspace import Workspace
 
-def run_board_meeting(opportunity: str, log_dir: str = "runs") -> dict:
-    if not opportunity.strip():
-        raise ValueError("opportunity must not be empty")
+SCORING = (
+    "Score each dimension from 0 to 100 and justify it: customer demand, problem severity, "
+    "willingness to pay/profitability, reachable market scope, competitive intensity "
+    "(higher score means more room to differentiate), ease/cost of customer acquisition, "
+    "technical feasibility and speed to MVP. Give an overall weighted score and confidence. "
+    "Do not fabricate quantitative market sizes or customer evidence."
+)
 
-    brief = (
-        "Evaluate this potential business opportunity:\n\n"
-        f"{opportunity}\n\n"
-        "The company has a zero operating budget. We need a realistic, low-cost "
-        "validation path. Do not assume demand exists."
-    )
+def run_board_meeting(problem_space: str = "Find an underserved, profitable software business we can launch with near-zero cash",
+                      region: str = "India", log_dir: str = "runs") -> dict:
+    evidence = market_search(problem_space, region=region, max_results=4)
+    evidence_text = "\n".join(
+        f"- {e['title']} | {e['url']} | {e['snippet']}" for e in evidence if e["url"]
+    ) or "No usable search results were returned. Mark market evidence as insufficient."
+
+    registry = AgentRegistry(TEAM)
+    context = f"Problem space: {problem_space}\nRegion: {region}\nSearch evidence:\n{evidence_text}"
+    spawned = registry.propose_and_spawn(context, max_new=2)
+
+    specialist_names = ["CSO", "CTO", "CMO", "CFO"] + spawned
     contributions = {}
-    # Specialist agents independently analyse the same brief.
-    for agent in TEAM[1:5]:
-        contributions[agent.name] = agent.respond(brief)
+    for name in specialist_names:
+        agent = registry.agents[name]
+        contributions[name] = agent.respond(
+            context + "\n\n" + SCORING +
+            "\n\nPropose one product/business candidate, identify evidence and gaps, "
+            "and state the cheapest customer validation experiment."
+        )
 
-    board_packet = "\n\n".join(
-        f"## {name}\n{answer}" for name, answer in contributions.items()
+    packet = "\n\n".join(f"## {n}\n{v}" for n, v in contributions.items())
+    ceo = registry.agents["CEO"].respond(
+        context + "\n\n" + SCORING + "\n\nTeam analyses:\n" + packet +
+        "\n\nSelect and rank up to three business/product candidates. Explain the "
+        "trade-offs, choose one first experiment, and list assumptions that could kill it."
     )
-    ceo = TEAM[0].respond(
-        brief + "\n\nSpecialist analyses:\n" + board_packet +
-        "\n\nProduce a decision memo, unresolved disagreements, and 3 next actions."
+    audit = registry.agents["Auditor"].respond(
+        context + "\n\nTeam analyses:\n" + packet + "\n\nCEO decision:\n" + ceo +
+        "\n\nCheck source quality, recency, unsupported claims, missing competitor/customer "
+        "evidence and scoring bias. Return PASS, CONDITIONAL or REJECT. Do not treat search "
+        "snippets as proof of demand or profitability."
     )
-    audit = TEAM[5].respond(
-        brief + "\n\nSpecialist analyses:\n" + board_packet +
-        "\n\nCEO decision:\n" + ceo +
-        "\n\nAudit for unsupported claims, missing evidence, feasibility gaps, "
-        "and risky assumptions. Give a PASS, CONDITIONAL or REJECT verdict."
-    )
-    result = {
+    record = {
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
-        "opportunity": opportunity,
+        "problem_space": problem_space,
+        "region": region,
+        "evidence": evidence,
+        "team": list(registry.agents),
+        "spawned_agents": spawned,
         "specialist_analyses": contributions,
         "ceo_decision": ceo,
         "independent_audit": audit,
-        "status": "MODEL_REVIEW_ONLY",
+        "status": "RESEARCH_HYPOTHESES_ONLY",
+        "limitations": [
+            "Public search snippets are leads, not verified primary research.",
+            "No customer interviews, payments or product-market fit are implied.",
+            "Agent scores are model judgments, not measured probabilities."
+        ]
     }
-    path = Path(log_dir)
-    path.mkdir(parents=True, exist_ok=True)
-    filename = path / (datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + ".json")
-    filename.write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
-    result["log_file"] = str(filename)
-    return result
+    record["log_file"] = Workspace(log_dir).save(record)
+    return record
