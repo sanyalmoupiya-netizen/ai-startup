@@ -124,6 +124,47 @@ Do not claim tests were run.""",
         generated.append(str(target))
         emit("Implementation Agent", "file_generation_completed", str(rel))
 
+    # Deterministic CI entry point: tests run on GitHub-hosted runners, never in Colab.
+    ci_path = workspace / ".github" / "workflows" / "ci.yml"
+    ci_path.parent.mkdir(parents=True, exist_ok=True)
+    ci_path.write_text("""name: Product CI
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then python -m pip install -r requirements.txt; fi
+          python -m pip install pytest
+      - name: Run Python tests when present
+        run: |
+          if [ -d tests ]; then pytest -q; else echo "No Python tests directory supplied"; fi
+      - name: Set up Node when a package manifest exists
+        if: hashFiles('package.json') != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - name: Install and test Node project when lockfile exists
+        if: hashFiles('package-lock.json') != ''
+        run: |
+          npm ci
+          npm test --if-present
+""", encoding="utf-8")
+    generated.append(str(ci_path))
+    emit("QA Agent", "ci_workflow_added", "Added deterministic GitHub Actions CI; it has not run yet")
+
     emit("QA Agent", "review_started", "Reviewing generated source and proposed tests; code has not been executed")
     file_summaries = []
     for path in generated:
