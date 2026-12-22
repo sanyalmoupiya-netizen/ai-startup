@@ -11,16 +11,15 @@ The **Autonomous Product Factory** is a separate GitHub Actions workflow. It is 
 
 The workflow runs weekly and can be started with **Actions → Autonomous Product Factory → Run workflow**. Each run is bounded to one product. It does not send customer messages, collect payments, create accounts with third-party providers or use paid services.
 
-### One-time setup required
+### One-time setup
 
-This cannot call the Ollama instance inside a temporary Colab runtime: GitHub-hosted runners cannot reach Colab's localhost. Configure a stable, reachable HTTPS Ollama-compatible endpoint:
+The default inference backend is **GitHub Models**. The workflow requests `models: read` and uses its short-lived built-in `GITHUB_TOKEN`, so no personal access token, paid API key or Ollama server is required for the default path. GitHub documents this Actions integration and permission model [here](https://github.blog/ai-and-ml/generative-ai/automate-your-project-with-github-models-in-actions/).
 
-- Add repository Actions secret `OLLAMA_BASE_URL` with the HTTPS base URL (the factory appends `/api/chat`).
-- Optionally add `OLLAMA_API_KEY` if the endpoint requires bearer authentication.
-- Optionally add repository Actions variable `OLLAMA_MODEL`; default is `qwen2.5:3b`.
-- Do not expose an unauthenticated Ollama server to the public internet. Use a private authenticated gateway or hosted endpoint.
+- Optionally set the repository Actions variable `FACTORY_MODEL`; default is `openai/gpt-4.1-mini`. GitHub Models free inference has usage limits, so a run can fail if quota or model availability is restricted.
+- To use your Qwen model instead, set `OLLAMA_BASE_URL` to a reachable HTTPS Ollama-compatible endpoint, optionally set `OLLAMA_API_KEY`, and set `OLLAMA_MODEL` (default `qwen2.5:3b`). A temporary Colab-local Ollama server is not reachable from GitHub-hosted runners. Never expose an unauthenticated Ollama server publicly.
+- Enable GitHub Pages once in **Settings → Pages → Build and deployment → Source → GitHub Actions**.
 
-Enable GitHub Pages once in **Settings → Pages → Build and deployment → Source → GitHub Actions**. The workflow needs the repository's normal Actions permissions for pushing a branch, opening a PR and deploying Pages.
+The workflow needs the repository's normal Actions permissions for pushing a branch, opening a PR and deploying Pages.
 
 ### Autonomy and boundaries
 
