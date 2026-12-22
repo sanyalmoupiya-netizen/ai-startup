@@ -25,6 +25,8 @@ def publish_approved_code(payload, root, task_id, emit):
     owner,name=repo.split("/",1)
     base=api("GET",f"/repos/{owner}/{name}/git/ref/heads/main")
     base_sha=base["object"]["sha"]
+    base_commit=api("GET",f"/repos/{owner}/{name}/git/commits/{base_sha}")
+    base_tree=base_commit["tree"]["sha"]
     files=approval["payload"].get("files",[])
     if not files: raise ValueError("Approved draft contains no files.")
     root_path=Path(root).resolve()
@@ -42,7 +44,7 @@ def publish_approved_code(payload, root, task_id, emit):
         tree.append({"path":repo_path,"mode":"100644","type":"blob","sha":blob["sha"]})
     branch="ai-startup-hq/"+re.sub(r"[^a-zA-Z0-9-]","-",task_id[:12])
     emit("Engineering","github_branch_started",f"Creating {branch}")
-    new_tree=api("POST",f"/repos/{owner}/{name}/git/trees",json={"base_tree":base_sha,"tree":tree})
+    new_tree=api("POST",f"/repos/{owner}/{name}/git/trees",json={"base_tree":base_tree,"tree":tree})
     commit=api("POST",f"/repos/{owner}/{name}/git/commits",json={
         "message":"AI Startup HQ: founder-approved engineering draft",
         "tree":new_tree["sha"],"parents":[base_sha]})
