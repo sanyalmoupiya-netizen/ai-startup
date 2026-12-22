@@ -5,6 +5,7 @@ from .orchestration import run_board_meeting
 from .departments import build_spec_task, prospect_task, outreach_task
 from .venture_execution import run_venture_cycle
 from .github_publish import publish_approved_code
+from .engineering_team import build_product_task
 
 
 def run(root=None, poll_seconds=5, once=False):
@@ -55,6 +56,12 @@ def run(root=None, poll_seconds=5, once=False):
                 result_path=store.root/"outreach_drafts"/(task_id+".json")
                 result_path.parent.mkdir(parents=True,exist_ok=True)
                 result_path.write_text(json.dumps(result,indent=2),encoding="utf-8")
+                result=str(result_path)
+            elif kind=="build_product":
+                result_obj=build_product_task(payload,store.root,emit)
+                result_path=store.root/"engineering_drafts"/(task_id+"_product.json")
+                result_path.parent.mkdir(parents=True,exist_ok=True)
+                result_path.write_text(json.dumps(result_obj,indent=2,ensure_ascii=False),encoding="utf-8")
                 result=str(result_path)
             elif kind=="publish_code":
                 result=publish_approved_code(payload,store.root,task_id,emit)
