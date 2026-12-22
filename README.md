@@ -5,7 +5,7 @@ A Colab-first multi-agent startup operations prototype with a Drive-backed task 
 ## Departments and current workflows
 
 - **CEO / research:** board meetings, public-web evidence collection, specialist analysis, peer review and independent audit.
-- **Engineering:** queued coding requests generate bounded code drafts under the Drive-backed `engineering_drafts/` folder, with a test plan and risks. Drafts are not executed, pushed, merged or deployed.
+- **Engineering:** queued coding requests generate bounded code drafts under the Drive-backed `engineering_drafts/` folder, with a test plan and risks. Drafts are not executed. After founder approval, an optional scoped GitHub token can publish them as a draft pull request; they are never merged or deployed automatically.
 - **Sales / customer discovery:** public-web prospect research saves company/site results to a simple CRM. It does not scrape private contact details or contact prospects.
 - **Outreach:** creates personalized draft messages and sends them to a human approval inbox. No email sending integration is enabled.
 - **Finance / operations:** manual business metrics, task queue state, append-only activity events and approval records.
@@ -58,7 +58,7 @@ streamlit run startup_hq/dashboard.py
 ```
 
 ## Safety and limitations
-- Generated code is written as a draft for human review. It is not run, pushed to GitHub, merged or deployed by the worker.
+- Generated code is written as a draft for human review and is not executed by the worker. A founder-approved draft can optionally be published as a GitHub draft PR using a fine-grained token scoped to this repository with Contents and Pull Requests read/write. PRs are never merged or deployed automatically.
 - Prospect research uses public search results and creates hypotheses, not verified customer leads. It does not obtain private contact details.
 - Outreach drafts are not sent. Approval records only record a human decision; they do not trigger an external action.
 - No payments, purchases, bulk campaigns, production changes or customer communications are executed.
