@@ -36,6 +36,7 @@ def test_build_product_writes_reviewable_files_and_never_executes_them(tmp_path,
     )
     assert result["tests_executed"] is False
     assert result["deployment_executed"] is False
-    assert len(result["files"]) == 1
+    assert len(result["files"]) == 2
+    assert any(path.endswith(".github/workflows/ci.yml") for path in result["files"])
     assert (tmp_path / "engineering_drafts" / "generated_artifacts" / "README.md").exists()
     assert result["approval_id"]
