@@ -10,4 +10,4 @@ requires-python = ">=3.10"
 dependencies = ["requests>=2.31.0", "pydantic>=2.6.0", "ddgs>=9.0.0", "streamlit>=1.40.0"]
 
 [tool.setuptools.packages.find]
-include = ["startup_hq*"]
+include = ["startup_hq*", "scripts*"]
