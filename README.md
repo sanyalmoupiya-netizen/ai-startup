@@ -1,40 +1,44 @@
 # AI Startup HQ
 
-A Colab-first, research-led multi-agent venture discovery prototype with a persistent task queue and remote Founder Console.
+A Colab-first multi-agent startup operations prototype with a Drive-backed task queue, live remote Founder Console, engineering draft workflow, prospect research CRM, outreach approval inbox and manual business metrics.
 
-## Current capabilities
-- Six initial agents: CEO, CSO, CTO, CMO, CFO and independent Auditor.
-- Public-web market research for customer pain, competitors, pricing, market trends and acquisition channels.
-- Up to two dynamically proposed specialist agents per board meeting; maximum team size 12.
-- Specialist analyses, cross-functional peer reviews, CEO recommendation and independent audit.
-- Drive-backed SQLite task queue and append-only agent activity event log.
-- Password-gated Streamlit dashboard with auto-refreshing task status, activity feed and saved reports.
-- Worker process can resume queued tasks after a Colab runtime restart, provided Google Drive data remains available.
+## Departments and current workflows
 
-## Colab setup
-Open [AI Startup HQ Colab notebook](https://colab.research.google.com/github/sanyalmoupiya-netizen/ai-startup/blob/main/notebooks/AI_Startup_HQ_Colab.ipynb) and run cells from top to bottom. The notebook installs Ollama, pulls `qwen2.5:3b`, mounts Drive, queues a board meeting, starts the worker, launches the dashboard and creates a temporary Cloudflare quick tunnel.
+- **CEO / research:** board meetings, public-web evidence collection, specialist analysis, peer review and independent audit.
+- **Engineering:** queued coding requests generate bounded code drafts under the Drive-backed `engineering_drafts/` folder, with a test plan and risks. Drafts are not executed, pushed, merged or deployed.
+- **Sales / customer discovery:** public-web prospect research saves company/site results to a simple CRM. It does not scrape private contact details or contact prospects.
+- **Outreach:** creates personalized draft messages and sends them to a human approval inbox. No email sending integration is enabled.
+- **Finance / operations:** manual business metrics, task queue state, append-only activity events and approval records.
+- **Founder Console:** password-gated Streamlit dashboard with live queue/activity refresh, task submission forms, CRM, engineering drafts, approval inbox, metrics and board reports.
 
-Create a unique dashboard password of at least 12 characters when prompted. Open the generated temporary URL and enter that password. Keep the URL and password private. The dashboard is read-only.
+## Colab
+Open [AI Startup HQ Colab notebook](https://colab.research.google.com/github/sanyalmoupiya-netizen/ai-startup/blob/main/notebooks/AI_Startup_HQ_Colab.ipynb) and run cells from top to bottom. It installs Ollama, pulls `qwen2.5:3b`, mounts Drive, starts the worker and launches a temporary password-protected remote dashboard through a Cloudflare quick tunnel.
 
-## Worker commands
-Run a single queued task:
-```bash
-python -m startup_hq.worker --data-dir runs --once
-```
-Run continuously:
-```bash
-python -m startup_hq.worker --data-dir runs
-```
+The dashboard asks for a unique password (at least 12 characters). Keep the URL and password private. Colab runtimes are temporary; this is not a 24/7 service. The SQLite task queue, CRM, approvals and JSON reports are persisted in mounted Drive. Restarting the worker can resume queued work.
 
-The worker currently supports only `board_meeting` research tasks. Queue a task from Python:
+## Queue task examples
 ```python
 from startup_hq.runtime_store import RuntimeStore
 store = RuntimeStore("runs")
-task_id = store.enqueue("board_meeting", {
+
+store.enqueue("board_meeting", {
     "problem_space": "Find an underserved software product opportunity",
     "region": "India"
 })
-print(task_id)
+store.enqueue("build_spec", {
+    "request": "Create a minimal responsive landing page with a lead capture form",
+    "context": "Small SaaS MVP; no external dependencies"
+})
+store.enqueue("prospect_research", {
+    "niche": "independent clinics",
+    "region": "India"
+})
+store.enqueue("draft_outreach", {
+    "company": "Example Clinic",
+    "website": "https://example.org",
+    "product": "A scheduling workflow prototype",
+    "pain_hypothesis": "Appointment coordination may be time-consuming"
+})
 ```
 
 ## Local Windows
@@ -47,22 +51,22 @@ ollama pull qwen2.5:3b
 $env:STARTUP_HQ_DATA_DIR = "runs"
 python -m startup_hq.worker
 ```
-In another terminal, set a private token and launch the dashboard:
+In another terminal:
 ```powershell
 $env:STARTUP_HQ_DASHBOARD_TOKEN = "use-a-long-random-private-token"
 streamlit run startup_hq/dashboard.py
 ```
 
-## Runtime and security boundaries
-- Colab is not an always-on host. The worker, Streamlit app and Cloudflare quick tunnel stop when the runtime disconnects or is recycled. The SQLite queue and JSON reports are stored in mounted Drive and queued tasks can be resumed by starting the worker again.
-- Cloudflare quick tunnel URLs are temporary and publicly reachable. The dashboard requires a password, but use a strong unique token and do not share the URL. Do not put secrets in the repository or notebook.
-- The dashboard exposes operational events and agent outputs, not hidden chain-of-thought.
-- The worker does not yet autonomously write product code, contact customers, send campaigns, spend money, merge pull requests or deploy production services. Those capabilities require additional tools, scoped credentials, sandboxing, and approval workflows.
-- Public search snippets are evidence leads, not verified primary research. Model-generated scores are judgments, not measured probabilities. Validate demand with real customers before committing resources.
-- Never grant agents unrestricted access to personal accounts, passwords, payment instruments or production credentials.
+## Safety and limitations
+- Generated code is written as a draft for human review. It is not run, pushed to GitHub, merged or deployed by the worker.
+- Prospect research uses public search results and creates hypotheses, not verified customer leads. It does not obtain private contact details.
+- Outreach drafts are not sent. Approval records only record a human decision; they do not trigger an external action.
+- No payments, purchases, bulk campaigns, production changes or customer communications are executed.
+- Dashboard approval is not an execution authorization for connected services; no such external action integration is currently installed.
+- Agents must not receive unrestricted account credentials. Keep tokens out of source code and model prompts.
+- The Cloudflare quick tunnel is temporary and publicly reachable. The dashboard password is a basic access gate, not enterprise identity management.
+- Colab may disconnect or recycle the runtime. The queue persists in Drive, but the worker and dashboard must be restarted.
+- Search snippets are leads, not verified primary research. Model scores are judgments, not measured probabilities. Validate demand with customer interviews and real willingness-to-pay evidence.
 
-## Next engineering milestones
-1. Add sandboxed coding tasks with branch-per-task GitHub workflow and automated tests.
-2. Add a formal approval queue for external messages, merges, purchases and deployments.
-3. Add CRM-style prospect records and consent-aware customer discovery; agents should draft outreach before sending.
-4. Add deployment, monitoring, cost accounting and business KPI integrations.
+## Next hardening steps
+Before unattended operation, add isolated code execution (container sandbox), scoped GitHub App credentials and PR creation, a real CRM/email provider with explicit per-message approval, durable cloud worker hosting, authentication beyond a shared password, backups, rate limits, monitoring and spend caps.
