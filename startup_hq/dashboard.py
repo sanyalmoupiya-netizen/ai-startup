@@ -4,6 +4,7 @@ from pathlib import Path
 import streamlit as st
 from startup_hq.runtime_store import RuntimeStore
 from startup_hq.workspace import Workspace
+from startup_hq.product_ops import ProductOps
 
 st.set_page_config(page_title="AI Startup HQ", page_icon="🚀", layout="wide")
 st.title("🚀 AI Startup HQ — Founder Console")
@@ -21,6 +22,7 @@ elif os.getenv("STARTUP_HQ_ALLOW_UNAUTHENTICATED") != "1":
 
 data_dir = os.getenv("STARTUP_HQ_DATA_DIR", "runs")
 store = RuntimeStore(data_dir)
+product_ops = ProductOps(data_dir)
 
 with st.sidebar:
     st.header("Founder controls")
@@ -113,7 +115,7 @@ live_panel()
 
 st.divider()
 tab_venture, tab_approvals, tab_crm, tab_engineering, tab_finance, tab_reports = st.tabs(
-    ["Venture plan", "Approvals", "Customer pipeline", "Engineering drafts", "Business metrics", "Board reports"]
+    ["Venture plan", "Approvals", "Customer pipeline", "Engineering drafts", "Business metrics", "Board reports", "Products & pilots"]
 )
 
 with tab_venture:
@@ -224,3 +226,129 @@ with tab_reports:
             for name, answer in report.get("specialist_analyses", {}).items():
                 st.markdown("**" + name + "**")
                 st.write(answer)
+
+
+with tab_products:
+    st.subheader("Product portfolio and free-pilot controls")
+    st.caption("This area records product candidates, invitation approvals, real feedback entered by the founder, backlog items and release decisions. It does not send invitations or deploy releases.")
+    with st.expander("Register a product", expanded=not bool(product_ops.products())):
+        with st.form("register_product"):
+            product_name = st.text_input("Product name")
+            product_summary = st.text_area("What it does")
+            product_repo = st.text_input("GitHub repository URL")
+            product_demo = st.text_input("Preview / demo URL")
+            if st.form_submit_button("Register product"):
+                try:
+                    product_ops.create_product(product_name, product_summary, product_repo, product_demo)
+                    st.success("Product registered.")
+                    st.rerun()
+                except ValueError as exc:
+                    st.error(str(exc))
+
+    products = product_ops.products()
+    if not products:
+        st.info("Register the first product to open a pilot and feedback record.")
+    else:
+        product_options = {f'{p["name"]} · {p["id"][:8]}': p["id"] for p in products}
+        selected_label = st.selectbox("Active product", list(product_options), key="pilot_product")
+        selected_product = product_options[selected_label]
+        st.dataframe(products, use_container_width=True, hide_index=True)
+
+        left, right = st.columns(2)
+        with left:
+            st.markdown("**Prepare a free-pilot invitation**")
+            with st.form("pilot_invite"):
+                org = st.text_input("Organisation / prospect")
+                website = st.text_input("Public website")
+                rationale = st.text_area("Why this prospect may fit (hypothesis)")
+                draft = st.text_area("Invitation draft")
+                if st.form_submit_button("Queue invitation for founder approval"):
+                    try:
+                        product_ops.add_invitation(selected_product, org, website, rationale, draft)
+                        st.success("Invitation queued. Nothing has been sent.")
+                        st.rerun()
+                    except ValueError as exc:
+                        st.error(str(exc))
+        with right:
+            st.markdown("**Record pilot feedback**")
+            with st.form("pilot_feedback"):
+                reviewer = st.text_input("Reviewer label (optional)")
+                rating = st.selectbox("Rating", ["Not provided", 1, 2, 3, 4, 5])
+                feedback_text = st.text_area("Feedback / review")
+                source = st.selectbox("Source", ["founder-entered", "user-submitted-offline", "interview-notes"])
+                if st.form_submit_button("Save feedback"):
+                    try:
+                        product_ops.add_feedback(
+                            selected_product, feedback_text, reviewer, source,
+                            None if rating == "Not provided" else int(rating)
+                        )
+                        st.success("Feedback saved as a human-provided record.")
+                        st.rerun()
+                    except ValueError as exc:
+                        st.error(str(exc))
+
+        st.markdown("**Invitation approval queue**")
+        invitations = [x for x in product_ops.invitations() if x["product_id"] == selected_product]
+        for item in invitations:
+            with st.expander(f'{item["organisation"]} · {item["status"]}'):
+                st.write(item["website"])
+                st.write(item["rationale"])
+                st.text_area("Draft (manual copy only)", item["message_draft"], key="invite_draft_" + item["id"])
+                if item["status"] == "pending":
+                    a, b = st.columns(2)
+                    if a.button("Approve for manual sending", key="invite_ok_" + item["id"]):
+                        product_ops.review_invitation(item["id"], "approved_for_manual_send", "Founder approved; founder must send manually.")
+                        st.rerun()
+                    if b.button("Reject invitation", key="invite_no_" + item["id"]):
+                        product_ops.review_invitation(item["id"], "rejected")
+                        st.rerun()
+                elif item["status"] == "approved_for_manual_send":
+                    st.warning("Approved for the founder to send manually. No message has been sent by this app.")
+
+        st.markdown("**Feedback and improvement backlog**")
+        feedback_items = product_ops.feedback(selected_product)
+        if feedback_items:
+            st.dataframe(feedback_items, use_container_width=True, hide_index=True)
+            feedback_options = {"No linked feedback": None}
+            feedback_options.update({f'{x["created_at"][:19]} · {x["feedback"][:65]}': x["id"] for x in feedback_items})
+            with st.form("backlog_item"):
+                linked_feedback = st.selectbox("Link to feedback", list(feedback_options))
+                backlog_title = st.text_input("Improvement / bug to investigate")
+                priority = st.selectbox("Priority", ["low", "medium", "high", "critical"], index=1)
+                if st.form_submit_button("Add to product backlog"):
+                    try:
+                        product_ops.add_backlog_item(selected_product, backlog_title, priority, feedback_options[linked_feedback])
+                        st.success("Backlog item saved. It is proposed, not implemented.")
+                        st.rerun()
+                    except ValueError as exc:
+                        st.error(str(exc))
+        else:
+            st.info("No human feedback has been recorded for this product yet.")
+        backlog = product_ops.backlog(selected_product)
+        if backlog:
+            st.dataframe(backlog, use_container_width=True, hide_index=True)
+
+        st.markdown("**Release approval gate**")
+        with st.form("release_request"):
+            commit_url = st.text_input("Reviewed GitHub commit / PR URL")
+            preview_url = st.text_input("Preview deployment URL")
+            release_notes = st.text_area("QA / security evidence and release notes")
+            if st.form_submit_button("Request release approval"):
+                product_ops.request_release(selected_product, commit_url, preview_url, release_notes)
+                st.success("Release request recorded. Nothing has been deployed.")
+                st.rerun()
+        for release in [x for x in product_ops.releases() if x["product_id"] == selected_product]:
+            with st.expander(f'Release · {release["status"]} · {release["created_at"][:19]}'):
+                st.write("Commit / PR:", release["commit_url"])
+                st.write("Preview:", release["preview_url"])
+                st.write(release["notes"])
+                if release["status"] == "pending":
+                    a, b = st.columns(2)
+                    if a.button("Approve for manual deployment", key="release_ok_" + release["id"]):
+                        product_ops.review_release(release["id"], "approved_for_manual_deploy", "Founder approved; deployment remains a separate manual action.")
+                        st.rerun()
+                    if b.button("Reject release", key="release_no_" + release["id"]):
+                        product_ops.review_release(release["id"], "rejected")
+                        st.rerun()
+                elif release["status"] == "approved_for_manual_deploy":
+                    st.warning("Approved for a founder-run deployment. This app has not deployed it.")
