@@ -102,6 +102,13 @@ with tab_crm:
     st.metric("Public web prospects saved",len(prospects))
     if prospects:
         st.dataframe(prospects,use_container_width=True,hide_index=True)
+        st.subheader("Update prospect stage")
+        choices={f'{p["company"]} · {p["website"]}':p["id"] for p in prospects}
+        selected=st.selectbox("Prospect",list(choices),key="crm_selected")
+        new_status=st.selectbox("New stage",["uncontacted","researching","draft_ready","contacted","replied","qualified","disqualified"],key="crm_status")
+        if st.button("Save prospect stage"):
+            store.update_prospect_status(choices[selected],new_status)
+            st.success("CRM stage updated."); st.rerun()
     else: st.info("Queue a prospect research task from the sidebar. This discovers public company pages; it does not find private contact details or contact anyone.")
     st.subheader("Draft outreach")
     st.caption("Drafts queued from the sidebar are added to the approval inbox. They are never sent automatically.")
