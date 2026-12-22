@@ -89,6 +89,10 @@ with tab_approvals:
         with st.expander(f'{item["category"].upper()} · {item["title"]} · {item["status"]}'):
             st.json(item["payload"])
             st.caption("Created "+item["created_at"])
+            if item["category"]=="code_review" and item["status"]=="approved":
+                if st.button("Publish approved draft as GitHub pull request",key="publish_"+item["id"]):
+                    tid=store.enqueue("publish_code",{"approval_id":item["id"]})
+                    st.success("Queued GitHub PR creation "+tid+"; it will not merge.")
             if item["status"]=="pending":
                 note=st.text_input("Review note",key="note_"+item["id"])
                 left,right=st.columns(2)
