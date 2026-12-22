@@ -14,7 +14,8 @@ def publish_approved_code(payload, root, task_id, emit):
         raise PermissionError("A matching code_review approval is required before publishing.")
     token=os.getenv("STARTUP_HQ_GITHUB_TOKEN","")
     repo=os.getenv("STARTUP_HQ_GITHUB_REPO","")
-    repo = str(payload.get("repository") or repo).strip()\n    if not token or not repo or "/" not in repo:
+    repo = str(payload.get("repository") or repo).strip()
+    if not token or not repo or "/" not in repo:
         raise RuntimeError("Set STARTUP_HQ_GITHUB_TOKEN and STARTUP_HQ_GITHUB_REPO in the Colab runtime.")
     headers={"Authorization":f"Bearer {token}","Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"}
     def api(method,path,**kwargs):
