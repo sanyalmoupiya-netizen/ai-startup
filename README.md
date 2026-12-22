@@ -131,9 +131,10 @@ The **Full product engineering team** task adds a bounded, multi-stage engineeri
 2. **Architect** proposes a small architecture, file plan, setup steps and test strategy.
 3. **Implementation Agent** generates each planned source file into `runs/engineering_drafts/generated_artifacts/`.
 4. **QA Agent** reviews the generated source for concrete defects, missing tests and security risks.
-5. **Founder approval** is required before the generated files can be published.
-6. **GitHub Actions** is the execution environment for CI after a draft PR is opened. The Colab worker does not execute generated code.
-7. **Release Engineer** is supported by a manual Cloudflare Workers deployment workflow template in `templates/cloudflare-workers-deploy.yml`.
+5. **Debugger Agent** gets one bounded repair pass if QA returns NEEDS_WORK, then QA reviews the revised files again. This is model-based review, not proof that the application works.
+6. **Founder approval** is required before the generated files can be published.
+7. **GitHub Actions** is the execution environment for CI after a draft PR is opened. The Colab worker does not execute generated code.
+8. **Release Engineer** is supported by a manual Cloudflare Workers deployment workflow template in `templates/cloudflare-workers-deploy.yml`.
 
 ### Run it
 
