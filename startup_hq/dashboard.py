@@ -1,6 +1,6 @@
 """Read-only founder dashboard for saved agent decisions."""
 import streamlit as st
-from .workspace import Workspace
+from startup_hq.workspace import Workspace
 
 st.set_page_config(page_title="AI Startup HQ", layout="wide")
 st.title("AI Startup HQ — Founder Console")
