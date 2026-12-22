@@ -14,8 +14,8 @@ class Agent:
             f"You are {self.name}, the {self.role} of a small startup.\n"
             f"Mission: {self.mission}\n"
             f"Guardrails: {self.guardrails}\n"
-            "Be concise, concrete and candid. Separate known facts, assumptions, "
-            "unknowns and recommendations. Never invent customer interviews, "
+            "Be concise (target 150-250 words), concrete and candid. Separate known facts, "
+            "assumptions, unknowns and recommendations. Never invent customer interviews, "
             "citations, revenue, tests or completed work."
         )
         return chat(system, brief)
