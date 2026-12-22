@@ -82,6 +82,6 @@ A scheduled GitHub Actions workflow can independently research a product opportu
 - Cadence: weekly, with manual dispatch available.
 - One product per run; generated products use vanilla HTML, CSS and JavaScript.
 
-**One-time configuration is required:** add a reachable HTTPS Ollama-compatible endpoint as the `OLLAMA_BASE_URL` Actions secret. Optionally add `OLLAMA_API_KEY` and the `OLLAMA_MODEL` repository variable. The temporary Colab-local Ollama server cannot be reached by GitHub-hosted runners. Enable GitHub Pages with **GitHub Actions** as its deployment source.
+**Default setup uses GitHub Models** through the short-lived Actions token with `models: read`; no personal token or model API secret is needed. Optionally set `FACTORY_MODEL`. GitHub Models has free-use limits. To use Qwen instead, configure a reachable HTTPS Ollama endpoint in `OLLAMA_BASE_URL` (and optional `OLLAMA_API_KEY` / `OLLAMA_MODEL`); the temporary Colab-local server is not reachable from GitHub-hosted runners. Enable GitHub Pages with **GitHub Actions** as its deployment source.
 
 After configuration, the workflow can run without a per-product brief. It creates a PR trail and deploys the validated static artifact automatically. It does not auto-merge generated PRs, send customer outreach, spend money, or claim that search snippets prove customer demand. A successful smoke test is not proof of production readiness or product-market fit.
